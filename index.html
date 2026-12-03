@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Convie</title>
   <meta name="description" content="Convie – lokalny konwerter i kompresor zdjęć. Zdjęcia nie opuszczają Twojej przeglądarki.">
-  <meta name="theme-color" content="#b6dccf">
+  <meta name="theme-color" content="#bcdcdc">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -61,6 +61,11 @@
           <button class="btn" id="btn-clear">Wyczyść</button>
           <button class="btn primary" id="btn-export" disabled>Konwertuj i pobierz</button>
         </div>
+        <div class="sharebar" id="sharebar" hidden>
+          <span id="share-text"></span>
+          <div class="actions"><button class="btn" id="share-files">Pobierz jako pliki</button><button class="btn primary" id="share-photos">Zapisz w Zdjęciach</button></div>
+        </div>
+        <div class="progress" id="progress" hidden><div class="bar" id="progress-bar"></div><span id="progress-text"></span></div>
       </div>
       </div>
 
@@ -120,11 +125,6 @@
         </fieldset>
       </div>
 
-      <div class="sharebar" id="sharebar" hidden>
-        <span id="share-text"></span>
-        <div class="actions"><button class="btn" id="share-files">Pobierz jako pliki</button><button class="btn primary" id="share-photos">Zapisz w Zdjęciach</button></div>
-      </div>
-      <div class="progress" id="progress" hidden><div class="bar" id="progress-bar"></div><span id="progress-text"></span></div>
     </section>
 
     <footer class="status"><span id="status-l">0 obiektów</span><span id="status-r">gotowe</span></footer>

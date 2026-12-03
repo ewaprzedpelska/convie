@@ -362,6 +362,7 @@ function showShare(files) {
   state.share = files;
   $('share-text').textContent = `Gotowe do zapisu: ${files.length} ${files.length === 1 ? 'zdjęcie' : files.length % 10 >= 2 && files.length % 10 <= 4 && (files.length % 100 < 12 || files.length % 100 > 14) ? 'zdjęcia' : 'zdjęć'}`;
   $('sharebar').hidden = false;
+  $('sharebar').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // jeśli ktoś przewinął listę, pokaż pasek zapisu
 }
 $('share-photos').onclick = async () => {
   const list = state.share; if (!list?.length) return;

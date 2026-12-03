@@ -3,7 +3,7 @@
 @import '@fontsource/ibm-plex-mono/700.css';
 
 :root {
-  --page: #b6dccf; --cream: #f3ebd6; --ink: #26282b; --pink: #e9aeae;
+  --page: #bcdcdc; --cream: #f3ebd6; --ink: #26282b; --pink: #e9aeae;
   --paper: #fbf6ea; --folder: #5e9e9e; --block: #6aa9a9;
   --font: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
 }
@@ -14,7 +14,7 @@ body { background: transparent; color: var(--ink); font: 400 13px/1.45 var(--fon
 .wave { display: none; }
 /* tło: papier milimetrowy w czystym CSS; warstwa fixed, więc kratka nie przesuwa się przy przewijaniu i pokrywa każdy ekran */
 body::before {
-  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: #b6dccf;
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: #bcdcdc;
   background-image:
     linear-gradient(to right, rgba(243, 235, 214, 0.5) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(243, 235, 214, 0.5) 1px, transparent 1px),
@@ -125,7 +125,7 @@ button:focus-visible, input:focus-visible, .drop:focus-visible { outline: 2px da
 dialog { border: 0; padding: 0; background: none; max-width: min(520px, calc(100% - 32px)); } dialog::backdrop { background: rgba(38,40,43,.35); }
 .dlgwin { margin: 0; width: 100%; } .dlg-body { padding: 14px; } .dlg-body p { margin: 0 0 8px; } .dlg-body ul { margin: 4px 0 0; padding-left: 18px; }
 .dlg-foot { padding: 0 14px 14px; text-align: right; }
-.dropveil { position: fixed; inset: 0; z-index: 50; background: rgba(182,220,207,.85); display: grid; place-items: center; pointer-events: none; }
+.dropveil { position: fixed; inset: 0; z-index: 50; background: rgba(188,220,220,.85); display: grid; place-items: center; pointer-events: none; }
 .dropveil div { background: var(--paper); border: 2px dashed var(--ink); padding: 28px 40px; font-weight: 700; font-size: 18px; box-shadow: 5px 5px 0 var(--ink); }
 
 @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
@@ -158,3 +158,9 @@ dialog { border: 0; padding: 0; background: none; max-width: min(520px, calc(100
   body { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 32px 0; }
   body > .win { margin: 0 auto; flex: none; }
 }
+
+/* pasek zapisu i postępu stoją tuż pod przyciskiem Konwertuj */
+.totalbar .sharebar { flex-direction: column; align-items: stretch; border-width: 2px; margin-top: 4px; }
+.totalbar .sharebar .actions { flex-wrap: wrap; justify-content: space-between; }
+.totalbar .sharebar .actions .btn { flex: 1; text-align: center; }
+.totalbar .progress { margin-top: 4px; }
