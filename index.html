@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Convie</title>
+  <meta name="description" content="Convie – lokalny konwerter i kompresor zdjęć. Zdjęcia nie opuszczają Twojej przeglądarki.">
+  <meta name="theme-color" content="#bcdcdc">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Convie">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+  <svg class="wave" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#f3ebd6" d="M0 640 C 200 470, 380 470, 600 600 S 1000 800, 1180 560 S 1360 330, 1440 380 L1440 900 L0 900 Z"/>
+    <path fill="#f3ebd6" opacity="0" d="M0 0"/>
+  </svg>
+
+  <main class="win" id="win" aria-label="Convie">
+    <header class="titlebar">
+      <span class="title">convie.exe</span>
+      <span class="wbtns" aria-hidden="true"><i>_</i><i>□</i><i>x</i></span>
+    </header>
+
+    <nav class="menubar" id="menubar">
+      <div class="menu"><button class="mbtn" data-menu="file">Plik</button>
+        <div class="mpanel" data-panel="file" hidden>
+          <button data-act="add">Dodaj zdjęcia…</button>
+          <button data-act="export">Konwertuj i pobierz</button>
+          <hr>
+          <button data-act="clear">Wyczyść listę</button>
+        </div></div>
+      <div class="menu"><button class="mbtn" data-menu="edit">Edycja</button>
+        <div class="mpanel" data-panel="edit" hidden>
+          <button data-act="clear">Wyczyść listę</button>
+          <button data-act="clear-errors">Usuń błędne z listy</button>
+        </div></div>
+      <div class="menu"><button class="mbtn" data-menu="presets">Presety</button>
+        <div class="mpanel" data-panel="presets" hidden id="menu-presets"></div></div>
+      <div class="menu"><button class="mbtn" data-menu="help">Pomoc</button>
+        <div class="mpanel" data-panel="help" hidden>
+          <button data-act="about">O programie</button>
+          <button data-act="formats">Obsługiwane formaty</button>
+        </div></div>
+    </nav>
+
+    <section class="body">
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upuść zdjęcia tutaj albo kliknij, aby wybrać">
+        <svg class="folder" viewBox="0 0 48 40" width="48" height="40" aria-hidden="true">
+          <path d="M2 6h16l4 5h24v27H2z" fill="#5e9e9e" stroke="#26282b" stroke-width="2" stroke-linejoin="miter"/>
+          <path d="M2 16h44" stroke="#26282b" stroke-width="2"/>
+        </svg>
+        <div class="drop-text"><strong>Upuść zdjęcia tutaj</strong><span>albo kliknij, żeby wybrać pliki</span><small>JPG · PNG · WebP · GIF · BMP · HEIC · TIFF · RAW (DNG, CR3…)</small></div>
+        <input type="file" id="file" multiple hidden>
+      </div>
+
+      <div class="cols">
+        <fieldset class="panel settings" id="settings">
+          <legend>Ustawienia</legend>
+
+          <div class="field">
+            <div class="lbl">Preset</div>
+            <div class="presets" id="presets"></div>
+          </div>
+
+          <div class="field">
+            <div class="lbl">Format wyjściowy</div>
+            <div class="seg" id="format" role="radiogroup" aria-label="Format wyjściowy">
+              <button role="radio" data-v="jpg">JPG</button><button role="radio" data-v="webp">WebP</button><button role="radio" data-v="png">PNG</button>
+            </div>
+          </div>
+
+          <div class="field" id="f-quality">
+            <div class="lbl"><span id="quality-label">Jakość</span><b id="quality-val">80</b></div>
+            <div class="bs" id="quality"></div>
+            <div class="note" id="quality-note"></div>
+          </div>
+
+          <div class="field">
+            <label class="chk"><input type="checkbox" id="resizeOn"><span class="box"></span>Zmniejsz: dłuższy bok</label>
+            <div class="row">
+              <div class="bs" id="maxSide"></div>
+              <input type="number" id="maxSideNum" min="100" max="20000" step="10" inputmode="numeric" aria-label="Dłuższy bok w pikselach"><span class="unit">px</span>
+            </div>
+            <div class="note">Mniejszych zdjęć nigdy nie powiększam.</div>
+          </div>
+
+          <div class="field">
+            <label class="chk"><input type="checkbox" id="limitOn"><span class="box"></span>Max waga pliku</label>
+            <div class="row">
+              <input type="number" id="limitKB" min="10" max="100000" step="10" inputmode="numeric" aria-label="Maksymalna waga w KB"><span class="unit">KB</span>
+            </div>
+            <div class="note" id="limit-note">Sam dobiorę najwyższą jakość, przy której plik się zmieści.</div>
+          </div>
+
+          <div class="field">
+            <label class="chk"><input type="checkbox" id="keepExif"><span class="box"></span>Zachowaj EXIF</label>
+            <div class="note" id="exif-note">Domyślnie metadane są usuwane.</div>
+          </div>
+        </fieldset>
+
+        <fieldset class="panel listpanel">
+          <legend>Zdjęcia <span id="count"></span></legend>
+          <ul class="list" id="list" aria-live="polite"></ul>
+          <div class="empty" id="empty">Lista jest pusta. Dodaj zdjęcia, a pokażę ich wagę przed i po.</div>
+        </fieldset>
+      </div>
+
+      <div class="totalbar">
+        <div class="totals" id="totals">Razem: –</div>
+        <div class="actions">
+          <button class="btn" id="btn-clear">Wyczyść</button>
+          <button class="btn primary" id="btn-export" disabled>Konwertuj i pobierz</button>
+        </div>
+      </div>
+      <div class="progress" id="progress" hidden><div class="bar" id="progress-bar"></div><span id="progress-text"></span></div>
+    </section>
+
+    <footer class="status"><span id="status-l">0 obiektów</span><span id="status-r">gotowe</span></footer>
+  </main>
+
+  <dialog id="dlg"><div class="win dlgwin"><header class="titlebar"><span class="title" id="dlg-title"></span><button class="wbtn" id="dlg-x" aria-label="Zamknij">x</button></header><div class="dlg-body" id="dlg-body"></div><div class="dlg-foot"><button class="btn" id="dlg-ok">OK</button></div></div></dialog>
+  <div class="dropveil" id="veil" hidden><div>Upuść, żeby dodać</div></div>
+</body>
+</html>
