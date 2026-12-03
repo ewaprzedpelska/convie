@@ -3,7 +3,16 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 
 const N = 1024;
-const C = { teal: [188, 220, 220], cream: [243, 235, 214], ink: [38, 40, 43], pink: [240, 207, 212], folder: [94, 158, 158], paper: [251, 246, 234] };
+const C = { teal: [243, 235, 214], cream: [251, 246, 234], ink: [38, 40, 43], pink: [233, 174, 174], folder: [94, 158, 158], paper: [255, 250, 240] };
+const LINE = [94, 158, 158];
+const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
+// tło ikony: papier milimetrowy (jak strona)
+function bgAt(x, y) {
+  let c = C.teal;
+  if (x % 32 < 2 || y % 32 < 2) c = mix(c, LINE, 0.13);
+  if (x % 128 < 4 || y % 128 < 4) c = mix(C.teal, LINE, 0.32);
+  return c;
+}
 // kształty w układzie 1024
 const shapes = [
   ['rect', 0, 0, 1024, 1024, 'teal'],
@@ -31,6 +40,7 @@ function inTri(px, py, [x1, y1, x2, y2, x3, y3]) {
 function colorAt(x, y) {
   let c = null;
   for (const s of shapes) {
+    if (s[0] === 'rect' && s[5] === 'teal') { c = bgAt(x, y); continue; }
     if (s[0] === 'rect') { const [, rx, ry, w, h, k] = s; if (x >= rx && x < rx + w && y >= ry && y < ry + h) c = C[k]; }
     else if (s[0] === 'circle') { const [, cx, cy, r, k] = s; if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) c = C[k]; }
     else { const k = s[7]; if (inTri(x, y, s.slice(1, 7))) c = C[k]; }
@@ -63,8 +73,10 @@ fs.mkdirSync('public/icons', { recursive: true });
 for (const [name, s] of [['icon-192.png', 192], ['icon-512.png', 512], ['apple-touch-icon.png', 180]]) fs.writeFileSync(`public/icons/${name}`, png(s));
 
 const hex = (k) => '#' + C[k].map((v) => v.toString(16).padStart(2, '0')).join('');
+const grid = [];
+for (let i = 0; i < 1024; i += 32) { const big = i % 128 === 0; const col = '#' + mix(C.teal, LINE, big ? 0.32 : 0.13).map((v) => v.toString(16).padStart(2, '0')).join(''); grid.push(`<rect x="${i}" y="0" width="${big ? 4 : 2}" height="1024" fill="${col}"/><rect x="0" y="${i}" width="1024" height="${big ? 4 : 2}" fill="${col}"/>`); }
 const svg = shapes.map((s) => s[0] === 'rect' ? `<rect x="${s[1]}" y="${s[2]}" width="${s[3]}" height="${s[4]}" fill="${hex(s[5])}"/>`
   : s[0] === 'circle' ? `<circle cx="${s[1]}" cy="${s[2]}" r="${s[3]}" fill="${hex(s[4])}"/>`
   : `<polygon points="${s[1]},${s[2]} ${s[3]},${s[4]} ${s[5]},${s[6]}" fill="${hex(s[7])}"/>`).join('');
-fs.writeFileSync('public/icons/icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" shape-rendering="crispEdges">${svg}</svg>`);
+fs.writeFileSync('public/icons/icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" shape-rendering="crispEdges">${svg.replace(/^(<rect[^>]*fill="#f3ebd6"\/>)/, `$1${grid.join('')}`)}</svg>`);
 console.log('ikony gotowe');
