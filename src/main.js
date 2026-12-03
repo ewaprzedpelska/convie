@@ -183,8 +183,9 @@ function addFiles(fileList) {
 function makeRow(it) {
   const li = document.createElement('li');
   li.className = 'item';
-  li.innerHTML = `<div class="thumb"></div><div class="meta"><div class="name"></div><div class="sizes"></div><div class="dims"></div><div class="extra"></div></div><button class="rm" title="Usuń z listy" aria-label="Usuń z listy">x</button>`;
+  li.innerHTML = `<div class="thumb"></div><div class="meta"><div class="name"></div><div class="sizes"></div><div class="dims"></div><div class="extra"></div></div><div class="acts"><button class="dl" title="Pobierz to zdjęcie" aria-label="Pobierz to zdjęcie">↓</button><button class="rm" title="Usuń z listy" aria-label="Usuń z listy">x</button></div>`;
   li.querySelector('.rm').onclick = () => removeItem(it);
+  li.querySelector('.dl').onclick = () => doExport({ only: [it] });
   li.querySelector('.name').textContent = it.name;
   li.querySelector('.name').title = it.name;
   return li;
@@ -202,6 +203,8 @@ function removeItem(it) {
 
 function releaseProxy(it) { if (it.proxy) { releaseSource(it.proxy); it.proxy = null; } }
 
+const isDownloaded = (it) => !!it.downloadedKey && it.downloadedKey === curKey();
+
 function afterText(it) {
   const k = curKey();
   if (it.final && it.final.key === k) return { text: formatBytes(it.final.bytes), exact: true, bytes: it.final.bytes, dims: `${it.final.width}×${it.final.height}` };
@@ -211,6 +214,9 @@ function afterText(it) {
 
 function renderItem(it) {
   const el = it.el;
+  const done = isDownloaded(it);
+  el.classList.toggle('done', done);
+  el.querySelector('.dl').hidden = it.status !== 'ready' || state.busy;
   const th = el.querySelector('.thumb');
   th.style.backgroundImage = it.thumb ? `url(${it.thumb})` : '';
   th.textContent = it.status === 'error' ? '!' : '';
@@ -234,6 +240,7 @@ function renderItem(it) {
     } else sizes.textContent = head + (it.status === 'ready' ? 'liczę…' : 'wczytuję…');
   }
   dims.textContent = it.origW ? `${it.origW}×${it.origH}${a ? ' → ' + a.dims : ''}` : '';
+  if (done) { const b = document.createElement('span'); b.className = 'infobadge ok'; b.textContent = '✓ pobrano'; extra.appendChild(b); }
   if (it.note) { const b = document.createElement('span'); b.className = 'infobadge'; b.textContent = 'podgląd z pliku RAW'; b.title = it.note; extra.appendChild(b); }
 }
 
@@ -252,9 +259,14 @@ function renderAll() {
     const pct = before ? Math.round((1 - after / before) * 100) : 0;
     $('totals').textContent = `Razem: ${formatBytes(before)} → ${approx || pending ? '~' : ''}${formatBytes(after)}${pending ? ` (liczę, brakuje ${pending})` : pct > 0 ? `  (−${pct}%)` : ''}`;
   }
-  const ready = items.filter((i) => i.status === 'ready').length;
-  $('btn-export').disabled = state.busy || !ready;
-  $('btn-export').textContent = ready >= ZIP_THRESHOLD ? 'Konwertuj i pobierz ZIP' : 'Konwertuj i pobierz';
+  const readyItems = items.filter((i) => i.status === 'ready');
+  const pending = readyItems.filter((i) => !isDownloaded(i)).length;
+  const downloaded = readyItems.length - pending;
+  $('btn-export').disabled = state.busy || !pending;
+  $('btn-export').textContent = readyItems.length && !pending ? 'Wszystko pobrane' : pending >= ZIP_THRESHOLD ? 'Konwertuj i pobierz ZIP' : downloaded ? `Pobierz nowe (${pending})` : 'Konwertuj i pobierz';
+  $('listfoot').hidden = !downloaded;
+  $('listfoot-text').textContent = `Pobrano: ${downloaded} z ${readyItems.length}`;
+  $('btn-redo').disabled = state.busy;
   $('btn-clear').disabled = state.busy || !items.length;
   updateStatus();
 }
@@ -338,8 +350,8 @@ async function work() {
 }
 
 /* ---------- eksport ---------- */
-async function doExport() {
-  const items = state.items.filter((i) => i.status === 'ready');
+async function doExport({ all = false, only = null } = {}) {
+  const items = (only || state.items).filter((i) => i.status === 'ready' && (all || only || !isDownloaded(i)));
   if (!items.length || state.busy) return;
   state.busy = true; state.ctrl?.abort();
   while (state.running) await new Promise((r) => setTimeout(r, 50));
@@ -351,6 +363,7 @@ async function doExport() {
       onItem: (it, st) => { it.exporting = st === 'working'; if (st === 'error') { it.status = 'error'; } renderItem(it); },
       onProgress: (n, t) => { fill.style.width = `${(n / t) * 100}%`; txt.textContent = `${n} / ${t}`; },
     });
+    for (const it of res.items) it.downloadedKey = settingsKey(S());
     if (res.done) setStatus(`gotowe – ${res.zip ? 'pobrano ZIP' : 'pobrano ' + res.done}${res.failed ? `, błędy: ${res.failed}` : ''}`, 8000);
     else setStatus(res.failed ? 'nie udało się przetworzyć plików' : 'przerwano', 8000);
   } catch (e) {
@@ -383,7 +396,8 @@ window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault()
 window.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; $('veil').hidden = true; $('drop').classList.remove('over'); } });
 window.addEventListener('drop', (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; $('veil').hidden = true; $('drop').classList.remove('over'); addFiles(e.dataTransfer.files); });
 
-$('btn-export').onclick = doExport;
+$('btn-export').onclick = () => doExport();
+$('btn-redo').onclick = () => doExport({ all: true });
 $('btn-clear').onclick = clearAll;
 
 /* ---------- menu i okna ---------- */

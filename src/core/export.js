@@ -40,7 +40,7 @@ function uniqueName(name, used) {
 }
 
 /**
- * @returns {Promise<{done:number, failed:number, zip:boolean}>}
+ * @returns {Promise<{done:number, failed:number, zip:boolean, items:object[]}>}
  */
 export async function exportAll(items, s, { onItem, onProgress, signal }) {
   const ok = [];
@@ -61,7 +61,7 @@ export async function exportAll(items, s, { onItem, onProgress, signal }) {
     finished++;
     onProgress?.(finished, items.length);
   });
-  if (signal?.aborted || !ok.length) return { done: 0, failed, zip: false };
+  if (signal?.aborted || !ok.length) return { done: 0, failed, zip: false, items: [] };
   ok.sort((a, b) => items.indexOf(a) - items.indexOf(b));
 
   const used = new Set();
@@ -73,13 +73,13 @@ export async function exportAll(items, s, { onItem, onProgress, signal }) {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
     saveBlob(blob, `convie-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.zip`);
-    return { done: ok.length, failed, zip: true };
+    return { done: ok.length, failed, zip: true, items: ok };
   }
   for (const it of ok) {
     saveBlob(it.final.blob, uniqueName(outputName(it.name, s.format), used));
     await sleep(350); // przeglądarki wolą pobierania w odstępach
   }
-  return { done: ok.length, failed, zip: false };
+  return { done: ok.length, failed, zip: false, items: ok };
 }
 
 export { OUT_EXT };
