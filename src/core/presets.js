@@ -28,3 +28,17 @@ export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export function settingsKey(s) {
   return JSON.stringify([s.format, s.format === 'png' ? 0 : s.quality, s.resizeOn ? s.maxSide : 0, s.limitOn ? s.limitKB : 0, s.format === 'jpg' && s.keepExif]);
 }
+
+/* ---------- własne presety użytkownika ---------- */
+const UKEY = 'convie.userPresets.v1';
+export function loadUserPresets() {
+  try { const a = JSON.parse(localStorage.getItem(UKEY) || '[]'); return Array.isArray(a) ? a.filter((p) => p && p.id && p.name) : []; } catch { return []; }
+}
+export function saveUserPresets(list) { try { localStorage.setItem(UKEY, JSON.stringify(list)); } catch { /* tryb prywatny */ } }
+export const PRESET_FIELDS = ['format', 'quality', 'resizeOn', 'maxSide', 'limitOn', 'limitKB', 'keepExif'];
+export function describe(p) {
+  const size = p.resizeOn ? `${p.maxSide} px` : 'pełny rozmiar';
+  const q = p.format === 'png' ? '' : `, jakość ${p.quality}`;
+  const lim = p.limitOn ? `, max ${p.limitKB} KB` : '';
+  return `${size}, ${p.format.toUpperCase()}${q}${lim}`;
+}

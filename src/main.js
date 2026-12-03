@@ -4,7 +4,7 @@ import { ACCEPT, decodeFile, isSupported, releaseSource } from './core/decode.js
 import { estimateItem } from './core/estimate.js';
 import { exportAll, ZIP_THRESHOLD } from './core/export.js';
 import { buildExif } from './core/exif.js';
-import { PRESETS, loadSettings, saveSettings, settingsKey, clamp } from './core/presets.js';
+import { PRESETS, loadSettings, saveSettings, settingsKey, clamp, loadUserPresets, saveUserPresets, PRESET_FIELDS, describe } from './core/presets.js';
 import { formatBytes, runPool, outputName } from './core/util.js';
 import { makeCanvas, ctx2d } from './core/canvas.js';
 
@@ -22,39 +22,106 @@ const sSlider = blockSlider($('maxSide'), { min: 200, max: 6000, step: 50, value
 
 function manual() { S().preset = 'custom'; changed(); }
 
-function buildPresetButtons() {
-  const host = $('presets');
-  host.innerHTML = '';
-  for (const [k, p] of Object.entries(PRESETS)) {
-    const b = document.createElement('button');
-    b.className = 'pbtn'; b.dataset.k = k; b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = `${p.label}<small>${p.hint}</small>`;
-    b.onclick = () => applyPreset(k);
-    host.appendChild(b);
-  }
-  const c = document.createElement('div');
-  c.className = 'pbtn custom'; c.dataset.k = 'custom'; c.textContent = 'własny';
-  host.appendChild(c);
+let userPresets = loadUserPresets();
 
-  const mp = $('menu-presets');
-  mp.innerHTML = '';
-  for (const [k, p] of Object.entries(PRESETS)) {
-    const b = document.createElement('button');
-    b.innerHTML = `${p.label}<span class="hint">${p.hint}</span>`;
-    b.onclick = () => { applyPreset(k); closeMenus(); };
-    mp.appendChild(b);
-  }
+function allPresets() {
+  return [
+    ...Object.entries(PRESETS).map(([k, p]) => ({ key: k, label: p.label, hint: p.hint, user: false })),
+    ...userPresets.map((p) => ({ key: 'user:' + p.id, label: p.name, hint: describe(p), user: true, id: p.id })),
+  ];
 }
 
-function applyPreset(k) {
-  const p = PRESETS[k];
-  Object.assign(S(), { preset: k, format: p.format, quality: p.quality, resizeOn: p.resizeOn, maxSide: p.maxSide });
+// Jedna lista presetów używana w dropdownie przy ustawieniach i w menu "Presety".
+function fillPresetList(host, { listbox }) {
+  host.innerHTML = '';
+  for (const p of allPresets()) {
+    const row = document.createElement('div');
+    row.className = 'prow';
+    const b = document.createElement('button');
+    b.className = 'pitem';
+    if (listbox) { b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(S().preset === p.key)); }
+    b.innerHTML = '<span class="pn"></span><span class="hint"></span>';
+    b.querySelector('.pn').textContent = (S().preset === p.key ? '■ ' : '') + p.label;
+    b.querySelector('.hint').textContent = p.hint;
+    b.onclick = () => { applyPreset(p.key); closeMenus(); };
+    row.appendChild(b);
+    if (p.user) {
+      const d = document.createElement('button');
+      d.className = 'pdel'; d.textContent = 'x'; d.title = `Usuń preset „${p.label}”`; d.setAttribute('aria-label', `Usuń preset ${p.label}`);
+      d.onclick = (e) => { e.stopPropagation(); deleteUserPreset(p.id); };
+      row.appendChild(d);
+    }
+    host.appendChild(row);
+  }
+  const hr = document.createElement('hr'); host.appendChild(hr);
+  const save = document.createElement('button');
+  save.className = 'pitem save'; save.textContent = '+ Zapisz bieżące ustawienia jako preset…';
+  save.onclick = () => { closeMenus(); openSavePreset(); };
+  host.appendChild(save);
+}
+
+function buildPresetButtons() {
+  fillPresetList($('preset-menu'), { listbox: true });
+  fillPresetList($('menu-presets'), { listbox: false });
+  const cur = allPresets().find((p) => p.key === S().preset);
+  $('preset-name').textContent = cur ? cur.label : 'własny (ręczne ustawienia)';
+}
+
+function applyPreset(key) {
+  if (key.startsWith('user:')) {
+    const p = userPresets.find((u) => 'user:' + u.id === key);
+    if (!p) return;
+    for (const f of PRESET_FIELDS) S()[f] = p[f];
+    S().preset = key;
+  } else {
+    const p = PRESETS[key];
+    Object.assign(S(), { preset: key, format: p.format, quality: p.quality, resizeOn: p.resizeOn, maxSide: p.maxSide });
+  }
   changed();
 }
 
+function deleteUserPreset(id) {
+  userPresets = userPresets.filter((p) => p.id !== id);
+  saveUserPresets(userPresets);
+  if (S().preset === 'user:' + id) S().preset = 'custom';
+  saveSettings(S());
+  buildPresetButtons();
+}
+
+const saveDlg = $('dlg-save');
+function openSavePreset() {
+  const s = S();
+  $('save-summary').textContent = describe(s) + (s.format === 'jpg' && s.keepExif ? ', z EXIF' : '');
+  $('preset-name-input').value = '';
+  saveDlg.showModal();
+  $('preset-name-input').focus();
+}
+$('save-cancel').onclick = () => saveDlg.close();
+$('save-form').onsubmit = (e) => {
+  const name = $('preset-name-input').value.trim().slice(0, 40);
+  if (!name) { e.preventDefault(); $('preset-name-input').focus(); return; }
+  const s = S();
+  const data = {}; for (const f of PRESET_FIELDS) data[f] = s[f];
+  const existing = userPresets.find((p) => p.name.toLowerCase() === name.toLowerCase());
+  const id = existing ? existing.id : Date.now().toString(36);
+  userPresets = existing ? userPresets.map((p) => (p.id === id ? { id, name: existing.name, ...data } : p)) : [...userPresets, { id, name, ...data }];
+  saveUserPresets(userPresets);
+  s.preset = 'user:' + id;
+  saveSettings(s);
+  syncUI();
+  setStatus(`zapisano preset „${name}”`, 4000);
+};
+
+// dropdown presetów przy ustawieniach
+$('preset-btn').onclick = (e) => {
+  e.stopPropagation();
+  const m = $('preset-menu'); const open = m.hidden; closeMenus();
+  if (open) { buildPresetButtons(); m.hidden = false; $('preset-btn').setAttribute('aria-expanded', 'true'); }
+};
+
 function syncUI() {
   const s = S();
-  document.querySelectorAll('#presets [data-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === s.preset)));
+  buildPresetButtons();
   document.querySelectorAll('#format button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === s.format)));
   qSlider.set(s.quality);
   $('quality-val').textContent = s.format === 'png' ? '–' : s.quality;
@@ -90,9 +157,10 @@ function changed() {
 document.querySelectorAll('#format button').forEach((b) => (b.onclick = () => { S().format = b.dataset.v; manual(); }));
 $('resizeOn').onchange = (e) => { S().resizeOn = e.target.checked; manual(); };
 $('maxSideNum').oninput = (e) => { const v = +e.target.value; if (v >= 100) { S().maxSide = clamp(v, 100, 20000); S().preset = 'custom'; saveSettings(S()); syncUIKeepFocus(); changedSoft(); } };
-$('limitOn').onchange = (e) => { S().limitOn = e.target.checked; changed(); };
-$('limitKB').oninput = (e) => { const v = +e.target.value; if (v >= 10) { S().limitKB = clamp(v, 10, 100000); changedSoft(); } };
-$('keepExif').onchange = (e) => { S().keepExif = e.target.checked; changed(); };
+const touchUser = () => { if (S().preset.startsWith('user:')) S().preset = 'custom'; };
+$('limitOn').onchange = (e) => { touchUser(); S().limitOn = e.target.checked; changed(); };
+$('limitKB').oninput = (e) => { const v = +e.target.value; if (v >= 10) { touchUser(); S().limitKB = clamp(v, 10, 100000); changedSoft(); } };
+$('keepExif').onchange = (e) => { touchUser(); S().keepExif = e.target.checked; changed(); };
 function syncUIKeepFocus() { syncUI(); }
 function changedSoft() { saveSettings(S()); for (const it of state.items) it.final = null; state.ctrl?.abort(); renderAll(); schedule(); }
 
@@ -319,7 +387,7 @@ $('btn-export').onclick = doExport;
 $('btn-clear').onclick = clearAll;
 
 /* ---------- menu i okna ---------- */
-function closeMenus() { document.querySelectorAll('.mpanel').forEach((p) => (p.hidden = true)); document.querySelectorAll('.mbtn').forEach((b) => b.setAttribute('aria-expanded', 'false')); }
+function closeMenus() { document.querySelectorAll('.mpanel').forEach((p) => (p.hidden = true)); document.querySelectorAll('.mbtn, .pselect').forEach((b) => b.setAttribute('aria-expanded', 'false')); }
 document.querySelectorAll('.mbtn').forEach((b) => {
   b.onclick = (e) => {
     e.stopPropagation();
@@ -347,7 +415,7 @@ document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click
 
 /* ---------- start ---------- */
 buildPresetButtons();
-if (!PRESETS[S().preset] && S().preset !== 'custom') S().preset = 'custom';
+if (!PRESETS[S().preset] && S().preset !== 'custom' && !userPresets.some((u) => 'user:' + u.id === S().preset)) S().preset = 'custom';
 syncUI();
 renderAll();
 

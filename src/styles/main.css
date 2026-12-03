@@ -50,13 +50,10 @@ input[type=number] { width: 82px; padding: 4px 6px; border: 2px solid var(--ink)
 input[type=number]:disabled { opacity: .45; }
 
 .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pbtn, .seg button, .btn { background: var(--paper); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); padding: 6px 8px; cursor: pointer; text-align: left; }
-.pbtn small { display: block; opacity: .7; font-size: 10.5px; }
-.pbtn:hover, .seg button:hover, .btn:hover:not(:disabled) { background: #fff9e8; }
-.pbtn:active, .seg button:active, .btn:active:not(:disabled) { box-shadow: 0 0 0 var(--ink); transform: translate(2px, 2px); }
-.pbtn[aria-pressed='true'], .seg [aria-checked='true'] { background: var(--pink); box-shadow: 0 0 0 var(--ink); transform: translate(2px, 2px); }
-.pbtn.custom { grid-column: 1 / -1; text-align: center; box-shadow: none; border-style: dashed; cursor: default; opacity: .55; }
-.pbtn.custom[aria-pressed='true'] { opacity: 1; border-style: solid; transform: none; }
+.seg button, .btn { background: var(--paper); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); padding: 6px 8px; cursor: pointer; text-align: left; }
+.seg button:hover, .btn:hover:not(:disabled) { background: #fff9e8; }
+.seg button:active, .btn:active:not(:disabled) { box-shadow: 0 0 0 var(--ink); transform: translate(2px, 2px); }
+.seg [aria-checked='true'] { background: var(--pink); box-shadow: 0 0 0 var(--ink); transform: translate(2px, 2px); }
 .seg { display: flex; gap: 8px; } .seg button { flex: 1; text-align: center; font-weight: 700; }
 .btn.primary { background: var(--pink); font-weight: 700; padding: 8px 16px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
@@ -107,3 +104,23 @@ dialog { border: 0; padding: 0; background: none; max-width: min(520px, calc(100
 .dropveil div { background: var(--paper); border: 2px dashed var(--ink); padding: 28px 40px; font-weight: 700; font-size: 18px; box-shadow: 5px 5px 0 var(--ink); }
 
 @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+
+/* rząd: pole upuszczania + sumy i przycisk Konwertuj */
+.toprow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: stretch; }
+.toprow .totalbar { flex-direction: column; align-items: stretch; justify-content: center; min-width: 290px; }
+.toprow .totalbar .actions { justify-content: space-between; }
+.toprow .totalbar .btn.primary { flex: 1; text-align: center; }
+@media (max-width: 860px) { .toprow { grid-template-columns: 1fr; } .toprow .totalbar { min-width: 0; } }
+
+/* dropdown presetów */
+.pdrop { position: relative; }
+.pselect { display: flex; justify-content: space-between; width: 100%; gap: 8px; font-weight: 700; }
+.pmenu { top: calc(100% + 4px); left: 0; right: 0; min-width: 0; max-height: 340px; overflow: auto; }
+.prow { display: flex; align-items: stretch; }
+.pitem { display: flex; flex-direction: column; flex: 1; align-items: flex-start; gap: 0; width: 100%; text-align: left; background: none; border: 0; padding: 5px 10px; cursor: pointer; }
+.pitem:hover, .pdel:hover { background: var(--pink); }
+.pitem .hint { font-size: 11px; opacity: .65; margin: 0; }
+.pitem.save { font-weight: 700; flex: none; }
+.pdel { flex: none; width: 28px; background: none; border: 0; cursor: pointer; font-weight: 700; }
+.mpanel .pitem { white-space: normal; }
+#preset-name-input { display: block; width: 100%; margin-top: 6px; padding: 6px 8px; border: 2px solid var(--ink); background: var(--paper); }

@@ -48,6 +48,7 @@
     </nav>
 
     <section class="body">
+      <div class="toprow">
       <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upuść zdjęcia tutaj albo kliknij, aby wybrać">
         <svg class="folder" viewBox="0 0 48 40" width="48" height="40" aria-hidden="true">
           <path d="M2 6h16l4 5h24v27H2z" fill="#5e9e9e" stroke="#26282b" stroke-width="2" stroke-linejoin="miter"/>
@@ -56,6 +57,14 @@
         <div class="drop-text"><strong>Upuść zdjęcia tutaj</strong><span>albo kliknij, żeby wybrać pliki</span><small>JPG · PNG · WebP · GIF · BMP · HEIC · TIFF · RAW (DNG, CR3…)</small></div>
         <input type="file" id="file" multiple hidden>
       </div>
+      <div class="totalbar">
+        <div class="totals" id="totals">Razem: –</div>
+        <div class="actions">
+          <button class="btn" id="btn-clear">Wyczyść</button>
+          <button class="btn primary" id="btn-export" disabled>Konwertuj i pobierz</button>
+        </div>
+      </div>
+      </div>
 
       <div class="cols">
         <fieldset class="panel settings" id="settings">
@@ -63,7 +72,10 @@
 
           <div class="field">
             <div class="lbl">Preset</div>
-            <div class="presets" id="presets"></div>
+            <div class="pdrop">
+              <button class="btn pselect" id="preset-btn" aria-haspopup="listbox" aria-expanded="false"><span id="preset-name">Mail do klienta</span><span aria-hidden="true">▾</span></button>
+              <div class="mpanel pmenu" id="preset-menu" role="listbox" hidden></div>
+            </div>
           </div>
 
           <div class="field">
@@ -109,13 +121,6 @@
         </fieldset>
       </div>
 
-      <div class="totalbar">
-        <div class="totals" id="totals">Razem: –</div>
-        <div class="actions">
-          <button class="btn" id="btn-clear">Wyczyść</button>
-          <button class="btn primary" id="btn-export" disabled>Konwertuj i pobierz</button>
-        </div>
-      </div>
       <div class="progress" id="progress" hidden><div class="bar" id="progress-bar"></div><span id="progress-text"></span></div>
     </section>
 
@@ -123,6 +128,7 @@
   </main>
 
   <dialog id="dlg"><div class="win dlgwin"><header class="titlebar"><span class="title" id="dlg-title"></span><button class="wbtn" id="dlg-x" aria-label="Zamknij">x</button></header><div class="dlg-body" id="dlg-body"></div><div class="dlg-foot"><button class="btn" id="dlg-ok">OK</button></div></div></dialog>
+  <dialog id="dlg-save"><form method="dialog" class="win dlgwin" id="save-form"><header class="titlebar"><span class="title">Zapisz preset</span></header><div class="dlg-body"><label for="preset-name-input">Nazwa presetu (zapamiętam bieżące ustawienia):</label><input type="text" id="preset-name-input" maxlength="40" autocomplete="off" placeholder="np. Do portfolio"><div class="note" id="save-summary"></div></div><div class="dlg-foot"><button type="button" class="btn" id="save-cancel">Anuluj</button> <button type="submit" class="btn primary">Zapisz</button></div></form></dialog>
   <div class="dropveil" id="veil" hidden><div>Upuść, żeby dodać</div></div>
 </body>
 </html>
