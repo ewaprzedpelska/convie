@@ -183,8 +183,9 @@ function addFiles(fileList) {
 function makeRow(it) {
   const li = document.createElement('li');
   li.className = 'item';
-  li.innerHTML = `<div class="thumb"></div><div class="meta"><div class="name"></div><div class="sizes"></div><div class="dims"></div><div class="extra"></div></div><div class="acts"><button class="dl" title="Pobierz to zdjęcie" aria-label="Pobierz to zdjęcie">↓</button><button class="rm" title="Usuń z listy" aria-label="Usuń z listy">x</button></div>`;
+  li.innerHTML = `<div class="thumb"></div><div class="meta"><div class="name"></div><div class="sizes"></div><div class="dims"></div><div class="extra"></div></div><div class="acts"><button class="redo" title="Pobierz jeszcze raz z aktualnymi ustawieniami (wróci do kolejki)" aria-label="Przywróć do pobrania z aktualnymi ustawieniami">↺</button><button class="dl" title="Pobierz to zdjęcie" aria-label="Pobierz to zdjęcie">↓</button><button class="rm" title="Usuń z listy" aria-label="Usuń z listy">x</button></div>`;
   li.querySelector('.rm').onclick = () => removeItem(it);
+  li.querySelector('.redo').onclick = () => { it.downloaded = false; renderAll(); };
   li.querySelector('.dl').onclick = () => doExport({ only: [it] });
   li.querySelector('.name').textContent = it.name;
   li.querySelector('.name').title = it.name;
@@ -203,7 +204,7 @@ function removeItem(it) {
 
 function releaseProxy(it) { if (it.proxy) { releaseSource(it.proxy); it.proxy = null; } }
 
-const isDownloaded = (it) => !!it.downloadedKey && it.downloadedKey === curKey();
+const isDownloaded = (it) => !!it.downloaded; // zostaje wygaszone także po zmianie ustawień; ↺ przywraca do kolejki
 
 function afterText(it) {
   const k = curKey();
@@ -217,6 +218,7 @@ function renderItem(it) {
   const done = isDownloaded(it);
   el.classList.toggle('done', done);
   el.querySelector('.dl').hidden = it.status !== 'ready' || state.busy;
+  el.querySelector('.redo').hidden = !done || state.busy;
   const th = el.querySelector('.thumb');
   th.style.backgroundImage = it.thumb ? `url(${it.thumb})` : '';
   th.textContent = it.status === 'error' ? '!' : '';
@@ -363,7 +365,7 @@ async function doExport({ all = false, only = null } = {}) {
       onItem: (it, st) => { it.exporting = st === 'working'; if (st === 'error') { it.status = 'error'; } renderItem(it); },
       onProgress: (n, t) => { fill.style.width = `${(n / t) * 100}%`; txt.textContent = `${n} / ${t}`; },
     });
-    for (const it of res.items) it.downloadedKey = settingsKey(S());
+    for (const it of res.items) it.downloaded = true;
     if (res.done) setStatus(`gotowe – ${res.zip ? 'pobrano ZIP' : 'pobrano ' + res.done}${res.failed ? `, błędy: ${res.failed}` : ''}`, 8000);
     else setStatus(res.failed ? 'nie udało się przetworzyć plików' : 'przerwano', 8000);
   } catch (e) {

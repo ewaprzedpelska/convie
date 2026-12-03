@@ -49,8 +49,8 @@ export async function exportAll(items, s, { onItem, onProgress, signal }) {
     if (signal?.aborted) return;
     onItem?.(item, 'working');
     try {
-      await processFull(item, s, signal);
-      ok.push(item);
+      const fin = await processFull(item, s, signal);
+      ok.push({ item, fin }); // wynik trzymamy lokalnie (zmiana ustawień w trakcie nie może go skasować)
       onItem?.(item, 'done');
     } catch (e) {
       if (e?.name === 'AbortError') return;
@@ -62,24 +62,24 @@ export async function exportAll(items, s, { onItem, onProgress, signal }) {
     onProgress?.(finished, items.length);
   });
   if (signal?.aborted || !ok.length) return { done: 0, failed, zip: false, items: [] };
-  ok.sort((a, b) => items.indexOf(a) - items.indexOf(b));
+  ok.sort((a, b) => items.indexOf(a.item) - items.indexOf(b.item));
 
   const used = new Set();
   if (ok.length >= ZIP_THRESHOLD) {
     const { default: JSZip } = await import('jszip'); // leniwie
     const zip = new JSZip();
-    for (const it of ok) zip.file(uniqueName(outputName(it.name, s.format), used), it.final.blob, { binary: true });
+    for (const { item, fin } of ok) zip.file(uniqueName(outputName(item.name, s.format), used), fin.blob, { binary: true });
     const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
     saveBlob(blob, `convie-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.zip`);
-    return { done: ok.length, failed, zip: true, items: ok };
+    return { done: ok.length, failed, zip: true, items: ok.map((o) => o.item) };
   }
-  for (const it of ok) {
-    saveBlob(it.final.blob, uniqueName(outputName(it.name, s.format), used));
+  for (const { item, fin } of ok) {
+    saveBlob(fin.blob, uniqueName(outputName(item.name, s.format), used));
     await sleep(350); // przeglądarki wolą pobierania w odstępach
   }
-  return { done: ok.length, failed, zip: false, items: ok };
+  return { done: ok.length, failed, zip: false, items: ok.map((o) => o.item) };
 }
 
 export { OUT_EXT };
