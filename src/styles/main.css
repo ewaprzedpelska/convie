@@ -152,3 +152,9 @@ dialog { border: 0; padding: 0; background: none; max-width: min(520px, calc(100
 #preset-name-input { display: block; width: 100%; margin-top: 6px; padding: 6px 8px; border: 2px solid var(--ink); background: var(--paper); }
 
 .sharebar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border: 2px solid var(--ink); background: var(--pink); padding: 8px 12px; font-weight: 700; }
+
+/* desktop: okno wyśrodkowane na ekranie (przy wyższej zawartości strona zwyczajnie się przewija) */
+@media (min-width: 861px) {
+  body { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 32px 0; }
+  body > .win { margin: 0 auto; flex: none; }
+}
