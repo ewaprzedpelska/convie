@@ -55,7 +55,7 @@ function fillPresetList(host, { listbox }) {
   }
   const hr = document.createElement('hr'); host.appendChild(hr);
   const save = document.createElement('button');
-  save.className = 'pitem save'; save.textContent = '+ Zapisz bieżące ustawienia jako preset…';
+  save.className = 'pitem save'; save.textContent = '+ Zapisz jako własny preset…';
   save.onclick = () => { closeMenus(); openSavePreset(); };
   host.appendChild(save);
 }
