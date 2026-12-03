@@ -10,6 +10,8 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Convie">
   <script type="module" src="/src/main.js"></script>
 </head>
@@ -122,6 +124,10 @@
         </fieldset>
       </div>
 
+      <div class="sharebar" id="sharebar" hidden>
+        <span id="share-text"></span>
+        <div class="actions"><button class="btn" id="share-files">Pobierz jako pliki</button><button class="btn primary" id="share-photos">Zapisz w Zdjęciach</button></div>
+      </div>
       <div class="progress" id="progress" hidden><div class="bar" id="progress-bar"></div><span id="progress-text"></span></div>
     </section>
 

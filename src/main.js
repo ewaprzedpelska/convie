@@ -2,7 +2,7 @@ import './styles/main.css';
 import { blockSlider } from './ui/blockSlider.js';
 import { ACCEPT, decodeFile, isSupported, releaseSource } from './core/decode.js';
 import { estimateItem } from './core/estimate.js';
-import { exportAll, ZIP_THRESHOLD } from './core/export.js';
+import { exportAll, ZIP_THRESHOLD, saveBlob } from './core/export.js';
 import { buildExif } from './core/exif.js';
 import { PRESETS, loadSettings, saveSettings, settingsKey, clamp, loadUserPresets, saveUserPresets, PRESET_FIELDS, describe } from './core/presets.js';
 import { formatBytes, runPool, outputName } from './core/util.js';
@@ -14,6 +14,10 @@ const PROXY_BUDGET = 500 * 1024 * 1024; // ile pamięci wolno zająć kopiom rob
 
 const state = { items: [], settings: loadSettings(), busy: false, nextId: 1, ctrl: null, running: false, status: 'gotowe' };
 const S = () => state.settings;
+
+// iPhone/iPad: strona nie może sama zapisać do Zdjęć, ale arkusz udostępniania ma "Zapisz obraz".
+const isIOS = localStorage.getItem('convie.forceShare') === '1' || /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const canShareFiles = () => { try { return isIOS && !!navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.jpg', { type: 'image/jpeg' })] }); } catch { return false; } };
 const curKey = () => settingsKey(S());
 
 /* ---------- ustawienia: UI ---------- */
@@ -149,6 +153,7 @@ function changed() {
   saveSettings(S());
   syncUI();
   for (const it of state.items) it.final = null;
+  clearShare();
   state.ctrl?.abort();            // przerwij nieaktualne szacowanie
   renderAll();
   schedule();
@@ -162,7 +167,7 @@ $('limitOn').onchange = (e) => { touchUser(); S().limitOn = e.target.checked; ch
 $('limitKB').oninput = (e) => { const v = +e.target.value; if (v >= 10) { touchUser(); S().limitKB = clamp(v, 10, 100000); changedSoft(); } };
 $('keepExif').onchange = (e) => { touchUser(); S().keepExif = e.target.checked; changed(); };
 function syncUIKeepFocus() { syncUI(); }
-function changedSoft() { saveSettings(S()); for (const it of state.items) it.final = null; state.ctrl?.abort(); renderAll(); schedule(); }
+function changedSoft() { saveSettings(S()); clearShare(); for (const it of state.items) it.final = null; state.ctrl?.abort(); renderAll(); schedule(); }
 
 /* ---------- lista zdjęć ---------- */
 function addFiles(fileList) {
@@ -265,7 +270,7 @@ function renderAll() {
   const pending = readyItems.filter((i) => !isDownloaded(i)).length;
   const downloaded = readyItems.length - pending;
   $('btn-export').disabled = state.busy || !pending;
-  $('btn-export').textContent = readyItems.length && !pending ? 'Wszystko pobrane' : pending >= ZIP_THRESHOLD ? 'Konwertuj i pobierz ZIP' : downloaded ? `Pobierz nowe (${pending})` : 'Konwertuj i pobierz';
+  $('btn-export').textContent = readyItems.length && !pending ? 'Wszystko pobrane' : pending >= ZIP_THRESHOLD && !canShareFiles() ? 'Konwertuj i pobierz ZIP' : downloaded ? `${canShareFiles() ? 'Konwertuj nowe' : 'Pobierz nowe'} (${pending})` : canShareFiles() ? 'Konwertuj' : 'Konwertuj i pobierz';
   $('listfoot').hidden = !downloaded;
   $('listfoot-text').textContent = `Pobrano: ${downloaded} z ${readyItems.length}`;
   $('btn-redo').disabled = state.busy;
@@ -351,6 +356,31 @@ async function work() {
   } finally { state.running = false; renderAll(); }
 }
 
+/* ---------- zapis do Zdjęć (iPhone) ---------- */
+function clearShare() { state.share = null; $('sharebar').hidden = true; }
+function showShare(files) {
+  state.share = files;
+  $('share-text').textContent = `Gotowe do zapisu: ${files.length} ${files.length === 1 ? 'zdjęcie' : files.length % 10 >= 2 && files.length % 10 <= 4 && (files.length % 100 < 12 || files.length % 100 > 14) ? 'zdjęcia' : 'zdjęć'}`;
+  $('sharebar').hidden = false;
+}
+$('share-photos').onclick = async () => {
+  const list = state.share; if (!list?.length) return;
+  const files = list.map((f) => new File([f.blob], f.name, { type: f.blob.type }));
+  try {
+    await navigator.share({ files });
+    list.forEach((f) => (f.item.downloaded = true));
+    clearShare(); renderAll(); setStatus('zapisano – wybierz „Zapisz obraz”, aby trafiło do Zdjęć', 6000);
+  } catch (e) {
+    if (e?.name !== 'AbortError') setStatus('nie udało się otworzyć udostępniania – użyj „Pobierz jako pliki”', 8000);
+  }
+};
+$('share-files').onclick = () => {
+  const list = state.share; if (!list?.length) return;
+  list.forEach((f, i) => setTimeout(() => saveBlob(f.blob, f.name), i * 350));
+  list.forEach((f) => (f.item.downloaded = true));
+  clearShare(); renderAll();
+};
+
 /* ---------- eksport ---------- */
 async function doExport({ all = false, only = null } = {}) {
   const items = (only || state.items).filter((i) => i.status === 'ready' && (all || only || !isDownloaded(i)));
@@ -362,11 +392,13 @@ async function doExport({ all = false, only = null } = {}) {
   renderAll();
   try {
     const res = await exportAll(items, { ...S() }, {
+      collect: canShareFiles(),
       onItem: (it, st) => { it.exporting = st === 'working'; if (st === 'error') { it.status = 'error'; } renderItem(it); },
       onProgress: (n, t) => { fill.style.width = `${(n / t) * 100}%`; txt.textContent = `${n} / ${t}`; },
     });
     for (const it of res.items) it.downloaded = true;
-    if (res.done) setStatus(`gotowe – ${res.zip ? 'pobrano ZIP' : 'pobrano ' + res.done}${res.failed ? `, błędy: ${res.failed}` : ''}`, 8000);
+    if (res.files?.length) { showShare(res.files); setStatus(`gotowe – kliknij „Zapisz w Zdjęciach”${res.failed ? `, błędy: ${res.failed}` : ''}`, 0); }
+    else if (res.done) setStatus(`gotowe – ${res.zip ? 'pobrano ZIP' : 'pobrano ' + res.done}${res.failed ? `, błędy: ${res.failed}` : ''}`, 8000);
     else setStatus(res.failed ? 'nie udało się przetworzyć plików' : 'przerwano', 8000);
   } catch (e) {
     console.error(e); setStatus('błąd: ' + (e?.message || e), 8000);
@@ -379,6 +411,7 @@ async function doExport({ all = false, only = null } = {}) {
 
 function clearAll() {
   if (state.busy) return;
+  clearShare();
   state.ctrl?.abort();
   for (const it of state.items) { releaseProxy(it); if (it.thumb) URL.revokeObjectURL(it.thumb); it.removed = true; }
   state.items = []; $('list').innerHTML = '';

@@ -89,6 +89,18 @@ git push -u origin main
 3. Zostaw nazwę „Convie” i kliknij **Dodaj**. Ikona okienka pojawi się w Docku.
 4. Działanie offline sprawdzisz tak: otwórz aplikację z Docka, wyłącz Wi‑Fi, wrzuć zdjęcie.
 
+### 4b. Ikona na iPhonie (jak aplikacja)
+1. Otwórz adres w **Safari** (nie w Chrome – tylko Safari umie to na iPhonie).
+2. Stuknij **Udostępnij** (kwadrat ze strzałką w górę) → **Dodaj do ekranu początkowego** → **Dodaj**.
+3. Ikona Convie pojawi się na ekranie głównym i uruchamia się bez paska przeglądarki.
+
+### 4c. Zapis zdjęć do galerii na iPhonie
+Strona nie może sama zapisać do aplikacji Zdjęcia, ale na iPhonie Convie robi to przez arkusz udostępniania:
+1. Wrzuć zdjęcia i stuknij **Konwertuj**.
+2. Gdy pojawi się różowy pasek, stuknij **Zapisz w Zdjęciach**.
+3. W oknie, które się otworzy, wybierz **Zapisz obraz** (przy kilku zdjęciach: **Zapisz X obrazów**). Trafią do galerii.
+Jeśli wolisz pliki w „Pobranych”, stuknij **Pobierz jako pliki**.
+
 ### 5. Aktualizacje w przyszłości
 Gdy coś zmienisz w kodzie:
 ```bash

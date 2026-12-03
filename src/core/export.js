@@ -42,7 +42,7 @@ function uniqueName(name, used) {
 /**
  * @returns {Promise<{done:number, failed:number, zip:boolean, items:object[]}>}
  */
-export async function exportAll(items, s, { onItem, onProgress, signal }) {
+export async function exportAll(items, s, { onItem, onProgress, signal, collect = false }) {
   const ok = [];
   let finished = 0, failed = 0;
   await runPool(items, 2, async (item) => {
@@ -65,6 +65,11 @@ export async function exportAll(items, s, { onItem, onProgress, signal }) {
   ok.sort((a, b) => items.indexOf(a.item) - items.indexOf(b.item));
 
   const used = new Set();
+  if (collect) {
+    // tryb "udostępnij" (iPhone): nie zapisujemy plików, tylko oddajemy gotowe do arkusza udostępniania
+    const files = ok.map(({ item, fin }) => ({ item, blob: fin.blob, name: uniqueName(outputName(item.name, s.format), used) }));
+    return { done: files.length, failed, zip: false, items: [], files };
+  }
   if (ok.length >= ZIP_THRESHOLD) {
     const { default: JSZip } = await import('jszip'); // leniwie
     const zip = new JSZip();
