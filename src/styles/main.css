@@ -48,7 +48,7 @@ button, input { font: inherit; color: inherit; }
 .note:empty { display: none !important; }
 .head { display: flex; align-items: center; gap: 8px; }
 .lt { display: inline-flex; align-items: center; gap: 8px; }
-.info { display: inline-grid; place-items: center; width: 17px; height: 17px; flex: none; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); font: italic 700 11px/1 var(--font); font-family: Georgia, 'Times New Roman', serif; cursor: help; user-select: none; }
+.info { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; border: 2px solid var(--ink); background: var(--paper); font: 700 12px/1 var(--font); cursor: help; user-select: none; }
 .info:hover, .info:focus-visible { background: var(--pink); }
 .field:has(.note:empty) .info { display: none; }
 .field:has(.info:hover, .info:focus) .note { display: block; }
